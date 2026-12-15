@@ -419,18 +419,23 @@ Backend CI 將 migration validation 與 pytest schema 分開，避免 Alembic
 
 目前測試涵蓋的核心範圍包含：
 
-- Authentication / Refresh Token lifecycle
+- Access Token 驗證（缺少、過期、格式異常、使用者已刪除）
+- 登入限流的來源 IP 判定
 - Project CRUD
 - Optimistic document update
 - Membership authorization
 - Comments
 - WebSocket authentication / Origin / Presence lifecycle
 - Remote cursor protocol、relay、throttle 與 lifecycle
-- Frontend auth / session behavior
+- Frontend 登出、session 失效與 refresh 結果對導頁的影響
+- 文件存檔與讀取的格式一致性
 - Editor stores and UI behavior
 - Undo / Redo History 邊界、Clipboard 與滑鼠手勢生命週期
 
-v1 封板時，Frontend 有 1135 個測試，Backend 有 363 個測試。
+目前 Frontend 有 1149 個測試，Backend 有 370 個測試。
+
+尚未涵蓋：後端的註冊、登入成功、Refresh Token rotation / replay 與登出端點目前
+沒有自動化測試。
 
 WebSocket 除自動化測試外，也使用真實 Uvicorn server 進行 smoke
 test，補足測試 transport 與 production WebSocket stack
