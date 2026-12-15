@@ -23,6 +23,7 @@ import uuid
 import structlog
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.client_ip import resolve_client_ip
 from app.core.logging import bind_client_ip, get_logger
 
 logger = get_logger("app.request")
@@ -70,7 +71,6 @@ class RequestContextMiddleware:
             return
 
         request_id = resolve_request_id(scope)
-        client = scope.get("client")
         path = scope.get("path", "")
 
         # 先清再綁。contextvars 在每個請求各自的 task 裡是獨立的，
@@ -84,9 +84,8 @@ class RequestContextMiddleware:
         # client_ip 走獨立的 ContextVar，理由見 app/core/logging.py：走 structlog 的
         # contextvars 會讓它一起進到 Sentry 的事件內容裡。
         #
-        # uvicorn 的 --proxy-headers 已經把 scope["client"] 換成真實來源 IP，
-        # 少了那個參數這裡會是 Render 反向代理的位址。
-        bind_client_ip(client[0] if client else None)
+        # 不直接用 scope["client"]：那個值可以由呼叫端偽造，見 app/core/client_ip.py。
+        bind_client_ip(resolve_client_ip(scope))
 
         started = time.perf_counter()
         status: int | None = None

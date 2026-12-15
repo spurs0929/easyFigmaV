@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 
 from fastapi import Request
 
+from app.core.client_ip import resolve_client_ip
 from app.core.config import settings
 
 
@@ -61,8 +62,7 @@ auth_limiter = SlidingWindowRateLimiter(
 def client_key(request: Request, scope: str) -> str:
     """取得限流的 key。
 
-    依賴 uvicorn 的 --proxy-headers：Render 在反向代理後面，沒有那個參數的話
-    request.client.host 會是代理的 IP，所有使用者共用同一個 bucket。
+    不直接用 request.client.host：那個值可以由呼叫端偽造，見 app/core/client_ip.py。
     """
-    ip = request.client.host if request.client else "unknown"
+    ip = resolve_client_ip(request.scope) or "unknown"
     return f"{scope}:{ip}"
