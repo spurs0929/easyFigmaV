@@ -844,3 +844,42 @@ describe('startPersistence 的回傳值（presence 以此決定是否連線）',
     await first
   })
 })
+
+describe('含反方向 Line 的本機草稿', () => {
+  it('重新整理後內容還在，之後的自動存檔不會蓋掉它', async () => {
+    let disk = ''
+    // 與真正的本機 backend 同樣的約定：讀不懂就回 null，之後的存檔會直接覆蓋。
+    const backend: DocumentBackend = {
+      kind: 'local',
+      available: true,
+      debounceMs: 0,
+      load: async () => (disk ? parseDocumentSnapshot(JSON.parse(disk)) : null),
+      save: async (snapshot) => {
+        disk = JSON.stringify(snapshot)
+      },
+    }
+
+    await useDocumentStore().startPersistence(backend)
+    useElementStore().add(rect('r-old', 'old'))
+    useElementStore().add({
+      ...rect('l-old', 'line'),
+      kind: ElementKind.Line,
+      width: -100,
+      height: -50,
+    })
+    await nextTick()
+    await flush()
+    useDocumentStore().stopPersistence()
+
+    // 新的 pinia 等於重新整理頁面
+    setActivePinia(createPinia())
+    expect(await useDocumentStore().startPersistence(backend)).toBe(true)
+    expect(documentTags()).toEqual(['old', 'line'])
+
+    useElementStore().add(rect('r-new', 'new'))
+    await nextTick()
+    await flush()
+    expect(Object.keys(JSON.parse(disk).elements.byId)).toEqual(['r-old', 'l-old', 'r-new'])
+    useDocumentStore().stopPersistence()
+  })
+})

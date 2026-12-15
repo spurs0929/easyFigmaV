@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { RENDERER_BY_TOOL } from '@/components/canvas/strategies/ShapeRendererStrategy'
 import { ApiError } from '@/services/api'
 import { createCloudDocumentBackend, DocumentConflictError } from '@/services/documentBackend'
 import { DOCUMENT_SNAPSHOT_VERSION, type DocumentSnapshot } from '@/types/document'
+import { ToolType } from '@/types/tool'
 
 vi.mock('@/services/projects', () => ({
   getProject: vi.fn(),
@@ -159,5 +161,35 @@ describe('createCloudDocumentBackend', () => {
     await expect(a).rejects.toBeInstanceOf(TypeError)
     await expect(b).rejects.toBeInstanceOf(TypeError)
     expect(mockSaveDocument).toHaveBeenCalledTimes(1)
+  })
+
+  it('專案含反方向的 Line 時可以載入，而且能繼續存檔', async () => {
+    const line = {
+      ...RENDERER_BY_TOOL.get(ToolType.Line)!.createElement(
+        ToolType.Line,
+        { x: 200, y: 200 },
+        { x: 100, y: 150 },
+      )!,
+      id: 'l1',
+      name: 'Line',
+    }
+    const document = { ...snapshot(0), elements: { byId: { l1: line }, rootIds: ['l1'] } }
+    mockGetProject.mockResolvedValue({
+      id: PROJECT_ID,
+      name: '測試專案',
+      document_version: 3,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      role: 'owner',
+      document: JSON.parse(JSON.stringify(document)),
+    })
+    const backend = createCloudDocumentBackend(PROJECT_ID)
+
+    const loaded = await backend.load()
+    expect(loaded?.elements.byId.l1).toMatchObject({ width: -100, height: -50 })
+
+    mockSaveDocument.mockResolvedValueOnce(savedResponse(4))
+    await backend.save(loaded!)
+    expect(mockSaveDocument.mock.calls[0][1]).toBe(3)
   })
 })

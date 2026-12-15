@@ -177,6 +177,14 @@ export function cloneDocumentSnapshot(snapshot: DocumentSnapshot): DocumentSnaps
   }
 }
 
+/**
+ * Line 的 width / height 是起點到終點的位移，正負號就是線的方向（見 LineRenderer），
+ * 往左或往上畫時會是負值。其他元素的寬高是尺寸，不得為負。
+ */
+function isElementExtent(kind: unknown, value: unknown): value is number {
+  return kind === ElementKind.Line ? isFiniteNumber(value) : isNonNegative(value)
+}
+
 /** 驗證單一 CanvasElement 的所有必要欄位與型別；選填欄位（text、points 等）允許 undefined。 */
 export function isCanvasElementSnapshot(value: unknown): value is CanvasElement {
   if (!isRecord(value)) return false
@@ -187,8 +195,8 @@ export function isCanvasElementSnapshot(value: unknown): value is CanvasElement 
     typeof value.name === 'string' &&
     isFiniteNumber(value.x) &&
     isFiniteNumber(value.y) &&
-    isNonNegative(value.width) &&
-    isNonNegative(value.height) &&
+    isElementExtent(value.kind, value.width) &&
+    isElementExtent(value.kind, value.height) &&
     isFiniteNumber(value.rotation) &&
     isFiniteNumber(value.scaleX) &&
     isFiniteNumber(value.scaleY) &&
