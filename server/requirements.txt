@@ -2,7 +2,7 @@
 # pip decodes requirements files with the system locale encoding (cp950 on
 # zh-TW Windows), not UTF-8, so non-ASCII comments break `pip install -r`.
 
-fastapi==0.115.0
+fastapi>=0.141
 uvicorn[standard]==0.32.0
 # Serves the WebSocket protocol for uvicorn in production (auto-selected when
 # installed). uvicorn[standard] only asks for websockets>=10.4 with no upper
